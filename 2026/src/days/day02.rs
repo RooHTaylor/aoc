@@ -1,10 +1,13 @@
 use aoc_common::Options;
-use std::fmt;
+use std::{
+    fmt,
+    collections::HashMap
+};
 
 
 /// 6 possible Waypoints, each with an isize representation
 #[repr(isize)]
-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Copy, Clone)]
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Copy, Clone, Hash)]
 enum Waypoint {
     Red = 1,
     Orange = 2,
@@ -95,9 +98,9 @@ pub fn part1(input: &str, opts: &Options) -> Result<String, String> {
 /// Parse the full list of instructions and then search the list for the maximum
 /// change possible, removing the most optimal move until the program has been 
 /// fully executed
-pub fn part2(input: &str, opts: &Options) -> Result<String, String> {
+pub fn part2(input: &str, _opts: &Options) -> Result<String, String> {
 
-    let mut program: Vec<Waypoint> = Vec::new();
+    let mut waypoint_counts: HashMap<Waypoint, usize> = HashMap::new();
 
     for line in input.lines() {
         let line = line.trim();
@@ -105,46 +108,50 @@ pub fn part2(input: &str, opts: &Options) -> Result<String, String> {
             continue;
         }
         for c in line.chars() {
-            let next_waypoint: Waypoint = c.try_into()?;
-            program.push(next_waypoint);
+            let wp: Waypoint = c.try_into()?;
+            waypoint_counts
+                .entry(wp)
+                .and_modify(|c| *c += 1)
+                .or_insert(1);
         }
     }
 
-    if opts.debug { eprintln!("{:?}", program); }
-
-    let mut new_program: Vec<Waypoint> = Vec::with_capacity(program.len());
     let mut distance_travelled: usize = 0;
     let mut current_waypoint = Waypoint::Red;
+    let possible_waypoints: [Waypoint; 6] = [
+        Waypoint::Red, Waypoint::Orange, Waypoint::Yellow, Waypoint::Green,
+        Waypoint:: Blue, Waypoint:: Violet
+    ];
 
-    // Continue until we have no instructions left.
-    while program.len() > 0 {
-        // Find the best distance to travel. Max distance is 6, min is 1
-        'target_d_loop: for target_distance in (1..=6).rev() {
-            if opts.debug { eprintln!("Checking for a move that would equal distance {}", target_distance); }
-            // Search the program for a move that would equal the target distance
-            for i in 0..program.len() {
-                let mut d = program[i] as isize - current_waypoint as isize;
-                if d <= 0 {
-                    d += 6;
-                }
-                // If we find the target distance, remove the instruction from
-                // the program. Use swap remove for efficiency, since the program
-                // order is irrelevant.
-                if d == target_distance {
-                    if opts.debug { eprintln!("Best move is {} to {} from instruction {}", d, program[i], i); }
-                    let next_waypoint = program.swap_remove(i);
-                    new_program.push(next_waypoint.clone());
-                    current_waypoint = next_waypoint;
-                    distance_travelled += d as usize;
-                    // Stop searching for optimal targets for this element
-                    // when we find one.
-                    break 'target_d_loop;
-                }
+    let mut target_distance = 6;
+    'main: loop {
+        for wp in possible_waypoints {
+            let mut d = wp as isize - current_waypoint as isize;
+            if d <= 0 {
+                d += 6;
+            }
+
+            // If the waypoint still has options left and it gives us the target
+            // distance then remove one from the count and add the distance.
+            if *waypoint_counts.get(&wp).unwrap_or(&0) > 0 && d == target_distance {
+                waypoint_counts.entry(wp).and_modify(|c| *c -= 1);
+                distance_travelled += d as usize;
+
+                current_waypoint = wp;
+                target_distance = 6;
+                continue 'main;
             }
         }
-    }
 
-    if opts.debug { eprintln!("{:?}", new_program); }
+        // If we're here, we've checked all possible waypoints for a match and 
+        // there are none. Try a lower target distance.
+        target_distance -= 1;
+        if target_distance == 0 {
+            // If we're here then there are no waypoints left that result in a 
+            // positive distance travelled.
+            break;
+        }
+    }
 
     Ok(distance_travelled.to_string())
 }
