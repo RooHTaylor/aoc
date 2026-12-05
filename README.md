@@ -26,4 +26,4 @@ The old format was coppied to 2025-format and the main branch was reset.
 |2023||||
 |2024||||
 |2025||||
-|2026|Rust|8%||
+|2026|Rust|33%||
