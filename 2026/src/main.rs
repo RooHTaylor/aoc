@@ -20,6 +20,10 @@ struct Cli {
     #[arg(short, long)]
     input: Option<PathBuf>,
 
+    /// Set the example flag when comparing to example input.
+    #[arg(long)]
+    example: bool,
+
     /// Print extra debugging output
     #[arg(long)]
     debug: bool,
@@ -45,8 +49,9 @@ fn main() {
 
     // Prepare the options to pass to the solver
     let opts = Options{
-        debug: cli.debug,
-        iterations: cli.iterations,
+        debug: cli.debug, // Output debug messaging
+        example: cli.example, // Use example specific code
+        iterations: cli.iterations, // Optionally iterate a different number of times
     };
 
     let path = cli

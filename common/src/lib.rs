@@ -10,11 +10,12 @@ use std::{
 // Options to pass to the solver for each day
 pub struct Options {
     pub debug: bool,
+    pub example: bool,
     pub iterations: Option<u32>,
 }
 impl Default for Options {
     fn default() -> Self {
-        Options { debug: false, iterations: None }
+        Options { debug: false, example: false, iterations: None }
     }
 }
 
